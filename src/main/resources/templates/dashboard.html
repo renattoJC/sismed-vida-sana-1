@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
 
@@ -347,7 +348,11 @@
                 Panel principal
             </div>
 
-            <div>
+            <div sec:authorize="hasRole('MEDICO')">
+                Panel del médico
+            </div>
+
+            <div sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
                 Administración
             </div>
 
@@ -450,7 +455,7 @@
             </div>
 
 
-            <div class="card">
+            <div class="card" sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
 
                 <h3>
                     TOTAL RECAUDADO
@@ -499,7 +504,7 @@
 
             </article>
 
-            <article class="detail-panel">
+            <article class="detail-panel" sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
 
                 <h2>Ingresos por mes</h2>
                 <p class="panel-description">
@@ -541,7 +546,7 @@
             <div class="module-grid">
 
 
-                <a href="/pacientes" class="module">
+                <a href="/pacientes" class="module" sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
 
                     <div class="icon">
                         👥
@@ -552,7 +557,7 @@
                 </a>
 
 
-                <a href="/medicos" class="module">
+                <a href="/medicos" class="module" sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
 
                     <div class="icon">
                         👨‍⚕️
@@ -574,7 +579,7 @@
                 </a>
 
 
-                <a href="/atenciones" class="module">
+                <a href="/atenciones" class="module" sec:authorize="hasAnyRole('MEDICO','ADMINISTRADOR')">
 
                     <div class="icon">
                         🩺
@@ -585,7 +590,7 @@
                 </a>
 
 
-                <a href="/diagnosticos" class="module">
+                <a href="/diagnosticos" class="module" sec:authorize="hasAnyRole('MEDICO','ADMINISTRADOR')">
 
                     <div class="icon">
                         📋
@@ -596,7 +601,7 @@
                 </a>
 
 
-                <a href="/pagos" class="module">
+                <a href="/pagos" class="module" sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
 
                     <div class="icon">
                         💰
@@ -605,13 +610,22 @@
                     Pagos
 
                 </a>
-                <a href="/reportes" class="module">
+                <a href="/reportes" class="module" sec:authorize="hasAnyRole('SECRETARIA','ADMINISTRADOR')">
 
                     <div class="icon">
                         📊
                     </div>
 
                     Reportes
+
+                </a>
+                <a href="/usuarios" class="module" sec:authorize="hasRole('ADMINISTRADOR')">
+
+                    <div class="icon">
+                        👤
+                    </div>
+
+                    Usuarios y roles
 
                 </a>
 

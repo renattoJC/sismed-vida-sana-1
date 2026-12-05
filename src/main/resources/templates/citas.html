@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
 
@@ -33,6 +33,39 @@
 
         .header h1 {
             font-size: 24px;
+        }
+
+        .header-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .header-nav a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 11px;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .header-nav a:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        @media (max-width: 700px) {
+            .header {
+                flex-wrap: wrap;
+                gap: 12px;
+                padding: 16px;
+            }
+
+            .header-nav {
+                justify-content: flex-start;
+            }
         }
 
         .container {
@@ -138,6 +171,21 @@
             cursor: pointer;
         }
 
+        .btn-edit {
+            background: #0f766e;
+            color: white;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .acciones {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .empty {
             text-align: center;
             padding: 30px;
@@ -231,7 +279,11 @@
         <span>Sistema de Gestión Médica</span>
     </div>
 
-    <span>Gestión de Citas</span>
+    <nav class="header-nav" aria-label="Navegación médica">
+        <a href="/atenciones" sec:authorize="hasAnyRole('MEDICO','ADMINISTRADOR')">Atenciones médicas</a>
+        <a href="/diagnosticos" sec:authorize="hasAnyRole('MEDICO','ADMINISTRADOR')">Realizar diagnóstico</a>
+        <a href="/dashboard">Panel central</a>
+    </nav>
 
 </div>
 
@@ -385,11 +437,57 @@
 </div>
 
 
+<div id="modalEstado" class="modal">
+
+    <div class="modal-content">
+
+        <h2>Editar estado de la cita</h2>
+
+        <form id="formEstado">
+
+            <div class="form-group">
+
+                <label for="estadoCita">Nuevo estado</label>
+
+                <select id="estadoCita" required>
+                    <option value="PENDIENTE">PENDIENTE</option>
+                    <option value="CANCELADA">CANCELADA</option>
+                </select>
+
+                <small>Para marcarla como ATENDIDA, registra primero la atención en Atenciones.</small>
+
+            </div>
+
+            <div class="form-buttons">
+
+                <button
+                        type="button"
+                        class="btn-cancel"
+                        onclick="cerrarModalEstado()">
+
+                    Cancelar
+
+                </button>
+
+                <button type="submit" class="btn-save">
+                    Guardar estado
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
 <script>
 
     let citas = [];
     let pacientes = [];
     let medicos = [];
+    let citaEnEdicion = null;
 
 
     async function cargarDatos() {
@@ -552,9 +650,10 @@
                 fecha.toLocaleString('es-PE');
 
 
-            const estado =
-                (cita.estado || 'PENDIENTE')
-                    .toLowerCase();
+            const estadoActual =
+                (cita.estado || 'PENDIENTE').toUpperCase();
+
+            const estado = estadoActual.toLowerCase();
 
 
             fila.innerHTML = `
@@ -583,7 +682,7 @@
 
                     <span class="estado ${estado}">
 
-                        ${cita.estado}
+                        ${estadoActual}
 
                     </span>
 
@@ -591,13 +690,26 @@
 
                 <td>
 
-                    <button
-                            class="btn-delete"
-                            onclick="eliminarCita(${cita.id})">
+                    <div class="acciones">
 
-                        Eliminar
+                        <button
+                                class="btn-edit"
+                                title="${estadoActual === 'ATENDIDA' ? 'El estado depende de la atención registrada' : 'Editar estado'}"
+                                onclick="abrirEdicionEstado(${cita.id})">
 
-                    </button>
+                            Editar
+
+                        </button>
+
+                        <button
+                                class="btn-delete"
+                                onclick="eliminarCita(${cita.id})">
+
+                            Eliminar
+
+                        </button>
+
+                    </div>
 
                 </td>
 
@@ -668,6 +780,45 @@
         document.getElementById(
             'formCita'
         ).reset();
+
+    }
+
+    function abrirEdicionEstado(id) {
+
+        const cita = citas.find(elemento => elemento.id === id);
+
+        if (!cita) {
+            alert('No se encontró la cita seleccionada');
+            return;
+        }
+
+        const estado = (cita.estado || 'PENDIENTE').toUpperCase();
+
+        if (estado === 'ATENDIDA') {
+            alert(
+                'Esta cita ya tiene una atención registrada. '
+                + 'Su estado no se puede cambiar desde aquí.'
+            );
+            return;
+        }
+
+        if (estado !== 'PENDIENTE' && estado !== 'CANCELADA') {
+            alert('Este estado no se puede editar desde esta pantalla');
+            return;
+        }
+
+        citaEnEdicion = id;
+        document.getElementById('estadoCita').value = estado;
+        document.getElementById('modalEstado').style.display = 'block';
+
+    }
+
+
+    function cerrarModalEstado() {
+
+        document.getElementById('modalEstado').style.display = 'none';
+        document.getElementById('formEstado').reset();
+        citaEnEdicion = null;
 
     }
 
@@ -776,6 +927,51 @@
 
             }
         );
+
+    document
+        .getElementById('formEstado')
+        .addEventListener('submit', async function(event) {
+
+            event.preventDefault();
+
+            if (citaEnEdicion === null) {
+                alert('No hay una cita seleccionada para editar');
+                return;
+            }
+
+            try {
+
+                const respuesta = await fetch(
+                    `/api/citas/${citaEnEdicion}/estado`,
+                    {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            estado: document.getElementById('estadoCita').value
+                        })
+                    }
+                );
+
+                if (!respuesta.ok) {
+                    const mensaje = await respuesta.text();
+                    alert('No se pudo actualizar el estado.\n' + mensaje);
+                    return;
+                }
+
+                cerrarModalEstado();
+                await cargarDatos();
+                alert('Estado de la cita actualizado correctamente');
+
+            } catch (error) {
+
+                console.error(error);
+                alert('Error al actualizar el estado de la cita');
+
+            }
+
+        });
 
 
     async function eliminarCita(id) {

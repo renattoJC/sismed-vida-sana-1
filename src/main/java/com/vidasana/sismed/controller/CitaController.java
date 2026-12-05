@@ -4,11 +4,13 @@ import com.vidasana.sismed.entity.Cita;
 import com.vidasana.sismed.service.CitaService;
 import com.vidasana.sismed.service.MedicoService;
 import com.vidasana.sismed.service.PacienteService;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/citas")
@@ -107,6 +109,24 @@ public class CitaController {
                     );
                 })
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<?> cambiarEstado(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> solicitud) {
+
+        try {
+            return ResponseEntity.ok(
+                    citaService.cambiarEstado(
+                            id,
+                            solicitud == null ? null : solicitud.get("estado"))
+            );
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @DeleteMapping("/{id}")

@@ -2,6 +2,7 @@ package com.vidasana.sismed.controller;
 
 import com.vidasana.sismed.entity.Usuario;
 import com.vidasana.sismed.service.UsuarioService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,7 +31,7 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public ResponseEntity<Usuario> guardar(@RequestBody Usuario usuario) {
+    public ResponseEntity<Usuario> guardar(@Valid @RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.guardar(usuario);
         return ResponseEntity.ok(nuevoUsuario);
     }
@@ -38,7 +39,7 @@ public class UsuarioController {
     @PutMapping("/{id}")
     public ResponseEntity<Usuario> actualizar(
             @PathVariable Long id,
-            @RequestBody Usuario usuario) {
+            @Valid @RequestBody Usuario usuario) {
 
         return usuarioService.buscarPorId(id)
                 .map(usuarioExistente -> {

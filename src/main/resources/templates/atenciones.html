@@ -39,6 +39,39 @@
             font-size: 14px;
         }
 
+        .header-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .header-nav a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 11px;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .header-nav a:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        @media (max-width: 700px) {
+            .header {
+                flex-wrap: wrap;
+                gap: 12px;
+                padding: 16px;
+            }
+
+            .header-nav {
+                justify-content: flex-start;
+            }
+        }
+
         .container {
             padding: 30px;
         }
@@ -220,7 +253,11 @@
 
     </div>
 
-    <span>Gestión de Atenciones</span>
+    <nav class="header-nav" aria-label="Navegación médica">
+        <a href="/citas">Ver citas</a>
+        <a href="/diagnosticos">Realizar diagnóstico</a>
+        <a href="/dashboard">Panel central</a>
+    </nav>
 
 </div>
 

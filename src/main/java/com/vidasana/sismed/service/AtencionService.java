@@ -2,7 +2,9 @@ package com.vidasana.sismed.service;
 
 import com.vidasana.sismed.entity.Atencion;
 import com.vidasana.sismed.repository.AtencionRepository;
+import com.vidasana.sismed.repository.CitaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -11,9 +13,14 @@ import java.util.Optional;
 public class AtencionService {
 
     private final AtencionRepository atencionRepository;
+    private final CitaRepository citaRepository;
 
-    public AtencionService(AtencionRepository atencionRepository) {
+    public AtencionService(
+            AtencionRepository atencionRepository,
+            CitaRepository citaRepository) {
+
         this.atencionRepository = atencionRepository;
+        this.citaRepository = citaRepository;
     }
 
     public List<Atencion> listarTodos() {
@@ -28,7 +35,12 @@ public class AtencionService {
         return atencionRepository.findByCitaId(citaId);
     }
 
+    @Transactional
     public Atencion guardar(Atencion atencion) {
+        var cita = atencion.getCita();
+        cita.setEstado("ATENDIDA");
+        atencion.setCita(citaRepository.save(cita));
+
         return atencionRepository.save(atencion);
     }
 

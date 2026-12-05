@@ -1,7 +1,9 @@
 package com.vidasana.sismed.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 import java.time.LocalDateTime;
 
@@ -18,6 +20,7 @@ public class Usuario {
     private String nombreUsuario;
 
     @NotBlank(message = "La contraseña es obligatoria")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private String password;
 
@@ -25,6 +28,11 @@ public class Usuario {
     @Column(name = "nombre_completo", nullable = false, length = 100)
     private String nombreCompleto;
 
+    @NotBlank(message = "El rol es obligatorio")
+    @Pattern(
+            regexp = "ADMINISTRADOR|MEDICO|SECRETARIA",
+            message = "El rol debe ser ADMINISTRADOR, MEDICO o SECRETARIA"
+    )
     @Column(nullable = false, length = 30)
     private String rol;
 

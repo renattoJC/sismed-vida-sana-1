@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuarios y roles - SISMED Vida Sana</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 35px;
+            background: linear-gradient(135deg, #0f766e, #0d9488);
+            color: white;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        header a {
+            color: white;
+            font-weight: bold;
+        }
+
+        main {
+            display: grid;
+            gap: 24px;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        section {
+            padding: 24px;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+        }
+
+        h2 {
+            margin: 0 0 20px;
+            font-size: 20px;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+
+        label {
+            display: grid;
+            gap: 7px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: white;
+            font-size: 15px;
+        }
+
+        button {
+            min-height: 42px;
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 7px;
+            background: #0f766e;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #115e59;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #475569;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+
+        .message {
+            min-height: 20px;
+            margin: 14px 0 0;
+            color: #0f766e;
+        }
+
+        .message.error {
+            color: #b91c1c;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 18px;
+            }
+
+            main {
+                padding: 18px;
+            }
+
+            section {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Usuarios y roles</h1>
+    <a href="/dashboard">Volver al panel</a>
+</header>
+
+<main>
+    <section>
+        <h2>Crear usuario</h2>
+        <form id="usuario-form">
+            <label>
+                Nombre completo
+                <input name="nombreCompleto" type="text" maxlength="100" required>
+            </label>
+            <label>
+                Nombre de usuario
+                <input name="nombreUsuario" type="text" maxlength="50" autocomplete="username" required>
+            </label>
+            <label>
+                Contraseña
+                <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+            </label>
+            <label>
+                Rol
+                <select name="rol" required>
+                    <option value="">Selecciona un rol</option>
+                    <option value="MEDICO">Médico</option>
+                    <option value="SECRETARIA">Secretaria</option>
+                    <option value="ADMINISTRADOR">Administrador</option>
+                </select>
+            </label>
+            <button type="submit">Crear usuario</button>
+        </form>
+        <p id="form-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section>
+        <h2>Usuarios registrados</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                </tr>
+                </thead>
+                <tbody id="usuarios-body"></tbody>
+            </table>
+        </div>
+        <p id="list-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+</main>
+
+<script>
+    const form = document.getElementById('usuario-form');
+    const formMessage = document.getElementById('form-message');
+    const listMessage = document.getElementById('list-message');
+    const usuariosBody = document.getElementById('usuarios-body');
+
+    function setMessage(element, message, isError) {
+        element.textContent = message;
+        element.classList.toggle('error', isError);
+    }
+
+    function addCell(row, value) {
+        const cell = document.createElement('td');
+        cell.textContent = value == null ? '' : String(value);
+        row.appendChild(cell);
+    }
+
+    async function cargarUsuarios() {
+        setMessage(listMessage, '', false);
+        usuariosBody.replaceChildren();
+
+        try {
+            const response = await fetch('/api/usuarios');
+            if (!response.ok) {
+                throw new Error(`Error HTTP ${response.status}`);
+            }
+
+            const usuarios = await response.json();
+            usuarios.forEach(usuario => {
+                const row = document.createElement('tr');
+                addCell(row, usuario.nombreCompleto);
+                addCell(row, usuario.nombreUsuario);
+                addCell(row, usuario.rol);
+                addCell(row, usuario.activo ? 'Activo' : 'Inactivo');
+                usuariosBody.appendChild(row);
+            });
+
+            if (usuarios.length === 0) {
+                setMessage(listMessage, 'No hay usuarios registrados.', false);
+            }
+        } catch (error) {
+            setMessage(listMessage, `No se pudieron cargar los usuarios: ${error.message}`, true);
+        }
+    }
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        setMessage(formMessage, '', false);
+
+        const values = new FormData(form);
+        const usuario = {
+            nombreCompleto: values.get('nombreCompleto'),
+            nombreUsuario: values.get('nombreUsuario'),
+            password: values.get('password'),
+            rol: values.get('rol'),
+            activo: true
+        };
+
+        try {
+            const response = await fetch('/api/usuarios', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(usuario)
+            });
+
+            if (!response.ok) {
+                throw new Error(`No se pudo crear el usuario (HTTP ${response.status}). Verifica los datos y que el nombre de usuario no exista.`);
+            }
+
+            form.reset();
+            setMessage(formMessage, 'Usuario creado correctamente.', false);
+            await cargarUsuarios();
+        } catch (error) {
+            setMessage(formMessage, error.message, true);
+        }
+    });
+
+    cargarUsuarios();
+</script>
+</body>
+</html>
