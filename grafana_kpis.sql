@@ -13,6 +13,7 @@ SELECT
 FROM citas c
 LEFT JOIN atenciones a ON a.cita_id = c.id
 WHERE c.fecha_hora <= CURRENT_TIMESTAMP
+  AND UPPER(c.estado) <> 'CANCELADA'
 GROUP BY DATE(c.fecha_hora);
 
 CREATE OR REPLACE VIEW grafana_kpi_pacientes_diarios AS
